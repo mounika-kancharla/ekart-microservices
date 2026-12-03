@@ -1,0 +1,48 @@
+server:
+ port: 9000
+spring:
+  application:
+    name: api-gateway
+  cloud:
+   gateway:
+    server:
+     webmvc:
+      routes:
+
+#    http://localhost:9000/catalog/products/productId/1---------// 
+#    http://localhost:8081/catalog-service/v1/products/productId/1
+      - id: catalogService
+        uri: lb://product-catalog    # application name
+        predicates:
+        - Path= /catalog/**
+        filters:
+          - AddRequestHeader=X-catalog-header,productcatalog
+          - AddResponseHeader=X-catalog-responsetime,"#{T(java.time.LocalDate).now()}"
+          - RewritePath=/catalog/(?<segment>.*),/catalog-service/v1/${segment}
+
+#    http://localhost:9000/view/products/category/sports---
+#------// http://localhost:8082/catalogview/v1/products/category/sports
+
+      - id: catalogViewService
+        uri: lb://product-catalogview
+        predicates:
+        - Path= /view/**
+        filters:
+          - AddRequestHeader=X-info-header,productinfo
+          - AddResponseHeader=X-info-responsetime,"#{T(java.time.LocalDate).now()}"   
+          - RewritePath=/view/(?<segment>.*),/catalogview/v1/${segment}
+
+
+#    http://localhost:9000/inventory-service/v1/inventories/productId/1---------// 
+#    http://localhost:8083/inventory-service/v1/inventories/productId/1
+      - id: inventoryService  # just a unique name
+        uri: lb://product-inventory    # should be the application name
+        predicates:
+        - Path= /inventory-service/v1/**   
+
+#    http://localhost:9000/cart-service/v1/cart/view/1---------// 
+#    http://localhost:8084/cart-service/v1/cart/view/1
+      - id: cartService  # just a unique name
+        uri: lb://product-cart    # should be the application name
+        predicates:
+        - Path= /cart-service/v1/**  
